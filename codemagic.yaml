@@ -1,0 +1,95 @@
+# Builds de tienda de Rasgueo (cuenta codeCave). Los <...> los completa el dueño cuando existan:
+#   - <keystore-reference>: clave de subida de Android cargada en Codemagic > Code signing identities
+#   - <asc-integration-name>: integración de App Store Connect en Codemagic > Integrations
+#   - <numeric app id>: Apple ID numérico de la app en App Store Connect
+# La app Flutter (mobile/) muestra la web compilada: primero se compila la web y se copia a mobile/assets/web.
+workflows:
+  android-play:
+    name: Android -> Google Play
+    max_build_duration: 30
+    instance_type: linux_x2
+    working_directory: mobile
+    environment:
+      flutter: 3.35.7
+      java: 17
+      node: 22
+      groups:
+        - google_play_credentials          # GOOGLE_PLAY_SERVICE_ACCOUNT_CREDENTIALS (secreto)
+      android_signing:
+        - <keystore-reference>
+      vars:
+        PACKAGE_NAME: "ar.codecave.rasgueo"
+    triggering:
+      events:
+        - tag
+      tag_patterns:
+        - pattern: 'android-v*'
+    scripts:
+      - name: Web
+        script: cd .. && npm ci && npm run build:mobile
+      - name: Dependencias
+        script: flutter pub get
+      - name: Analyze
+        script: flutter analyze
+      - name: key.properties
+        script: |
+          cat > "$CM_BUILD_DIR/mobile/android/key.properties" <<EOF
+          storePassword=$CM_KEYSTORE_PASSWORD
+          keyPassword=$CM_KEY_PASSWORD
+          keyAlias=$CM_KEY_ALIAS
+          storeFile=$CM_KEYSTORE_PATH
+          EOF
+      - name: AAB
+        script: |
+          LATEST=$(google-play get-latest-build-number --package-name "$PACKAGE_NAME")
+          BUILD_NUMBER=$((LATEST + 1))   # el primer AAB se sube a mano, asi que siempre hay uno
+          flutter build appbundle --release --build-number=$BUILD_NUMBER
+    artifacts:
+      - build/app/outputs/bundle/release/*.aab
+    publishing:
+      google_play:
+        credentials: $GOOGLE_PLAY_SERVICE_ACCOUNT_CREDENTIALS
+        track: internal
+        submit_as_draft: true
+
+  ios-appstore:
+    name: iOS -> App Store
+    max_build_duration: 30
+    instance_type: mac_mini_m2
+    working_directory: mobile
+    integrations:
+      app_store_connect: <asc-integration-name>
+    environment:
+      flutter: 3.35.7
+      xcode: latest
+      node: 22
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: ar.codecave.rasgueo
+      vars:
+        APP_STORE_APPLE_ID: "<numeric app id>"
+    triggering:
+      events:
+        - tag
+      tag_patterns:
+        - pattern: 'ios-v*'
+    scripts:
+      - name: Web
+        script: cd .. && npm ci && npm run build:mobile
+      - name: Dependencias
+        script: flutter pub get
+      - name: Analyze
+        script: flutter analyze
+      - name: Firma
+        script: xcode-project use-profiles
+      - name: IPA
+        script: |
+          BUILD_NUMBER=$(($(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID") + 1))
+          flutter build ipa --release --build-number=$BUILD_NUMBER --export-options-plist=/Users/builder/export_options.plist
+    artifacts:
+      - build/ios/ipa/*.ipa
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false
+        submit_to_app_store: false
