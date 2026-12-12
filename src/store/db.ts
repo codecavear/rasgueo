@@ -20,7 +20,20 @@ export async function requestPersist() {
   }
 }
 
-export function downloadBlob(blob: Blob, filename: string) {
+/** Puente con la app de Android/iOS (WebView de flutter_inappwebview), si existe. */
+type Bridge = { callHandler: (name: string, ...args: unknown[]) => Promise<unknown> }
+const bridge = () => (window as unknown as { flutter_inappwebview?: Bridge }).flutter_inappwebview
+
+export async function downloadBlob(blob: Blob, filename: string) {
+  const app = bridge()
+  if (app) {
+    // dentro de la app las descargas del navegador no funcionan: la app abre "Guardar como"
+    const bytes = new Uint8Array(await blob.arrayBuffer())
+    let bin = ''
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
+    await app.callHandler('saveFile', { name: filename, mime: blob.type, base64: btoa(bin) })
+    return
+  }
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url

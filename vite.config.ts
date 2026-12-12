@@ -10,6 +10,8 @@ export default defineConfig({
     react(),
     tailwindcss(),
     VitePWA({
+      // en la app de Android/iOS los archivos ya vienen adentro: sin service worker
+      disable: process.env.MOBILE === '1',
       registerType: 'autoUpdate',
       // la fuente va incluida para que la app funcione sin internet
       workbox: { globPatterns: ['**/*.{js,css,html,svg,png,woff2}'] },

@@ -13,12 +13,12 @@ mkdirSync(work, { recursive: true })
 /**
  * size: lado en px. pad: margen (0-1) para iconos maskable. round: esquinas redondeadas con fondo transparente.
  */
-function render(out, size, { pad = 0, round = false } = {}) {
+function render(out, size, { pad = 0, round = false, src = svg } = {}) {
   const inner = Math.round(size * (1 - pad * 2))
   const radius = round ? Math.round(size * 0.22) : 0
   const html = `<!doctype html><html><body style="margin:0;background:transparent">
 <div style="width:${size}px;height:${size}px;display:flex;align-items:center;justify-content:center;border-radius:${radius}px;overflow:hidden;background:${pad ? '#0f172a' : 'transparent'}">
-<div style="width:${inner}px;height:${inner}px">${svg.replace('<svg ', `<svg width="${inner}" height="${inner}" `)}</div></div></body></html>`
+<div style="width:${inner}px;height:${inner}px">${src.replace('<svg ', `<svg width="${inner}" height="${inner}" `)}</div></div></body></html>`
   const file = resolve(work, 'icon.html')
   writeFileSync(file, html)
   execFileSync(CHROME, [
@@ -44,4 +44,11 @@ render('public/apple-touch-icon.png', 180)
 // tiendas: Google Play pide 512x512; Apple 1024x1024 sin transparencia (ellos redondean)
 render('store/play-icon-512.png', 512)
 render('store/appstore-icon-1024.png', 1024)
+// Android (app Flutter): icono adaptativo en dos capas. Fondo = todo menos la pua; frente = solo la pua,
+// que ocupa ~55% y entra en la zona segura del 66%.
+const pickStart = svg.indexOf('<!-- pua')
+const back = svg.slice(0, pickStart) + '</svg>'
+const front = svg.slice(0, svg.indexOf('<!-- fondo')) + svg.slice(pickStart)
+render('store/android-adaptive-back.png', 1024, { src: back })
+render('store/android-adaptive-front.png', 1024, { src: front })
 rmSync(work, { recursive: true, force: true })

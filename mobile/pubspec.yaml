@@ -1,0 +1,34 @@
+name: rasgueo
+description: "Rasgueo: hojas de acordes para llenar con el lapiz."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.6.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_inappwebview: ^6.1.5
+  flutter_file_dialog: ^3.0.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+  flutter_launcher_icons: ^0.14.3
+
+flutter:
+  uses-material-design: true
+  # la web compilada (npm run build:mobile). Flutter no incluye subcarpetas solas: van una por una.
+  assets:
+    - assets/web/
+    - assets/web/assets/
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "../store/appstore-icon-1024.png"
+  remove_alpha_ios: true
+  adaptive_icon_background: "../store/android-adaptive-back.png"
+  adaptive_icon_foreground: "../store/android-adaptive-front.png"
