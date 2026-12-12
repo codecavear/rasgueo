@@ -53,3 +53,9 @@ acordes,guitarra,cuaderno,diagramas,lapiz,practica,clases,cancionero,cejilla,uke
 - Apple > App Privacy: "Datos no recopilados" salvo que Apple considere el envío de trazos; si pregunta: User Content > Other User Content, no vinculado a la identidad, no usado para rastreo, propósito: funcionalidad de la app.
 - Apple > Export compliance: ITSAppUsesNonExemptEncryption = false (ya en Info.plist).
 - Apple > Notas para la revisión: "Rasgueo no requiere cuenta. Para probar: crear una hoja (Nueva canción), tocar una cuerda para poner un dedo, escribir con el Apple Pencil el nombre del acorde y tocar Practicar. Funciona sin conexión; la conversión de letra manuscrita a texto usa internet."
+
+## Capturas
+- Generar: `python mobile/store/tools/make_config.py`, `npm run build`, y desde la raíz del repo con la skill `codecave:media-store-screenshots`: `capture.mjs --web dist` (con `--config mobile/store/screenshots.json` y con `screenshots-ipad.json`), después `render.mjs --config mobile/store/screenshots.json`.
+- Play: `screenshots/play/1080x1920/` (teléfono) y `screenshots/play/1024x500/feature.png` (imagen destacada).
+- App Store: `screenshots/apple/1320x2868/` (iPhone 6.9") y `screenshots/apple/2064x2752/` (iPad 13"; son las capturas crudas `raw/es-419/ipad-*`, sin marco, copiadas tal cual).
+- Las canciones de las capturas son inventadas (se cargan con la clave `rasgueo:seed` de localStorage, ver `src/main.tsx`).
